@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarot Reading 塔罗牌占卜</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .controls, .selection, .results {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            font-size: 2.5em;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        #cards-display {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            margin: 20px 0;
+        }
+        @media (max-width: 1000px) {
+            #cards-display {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (max-width: 700px) {
+            #cards-display {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 450px) {
+            #cards-display {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 15px;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2);
+        }
+        .card-name {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1em;
+            min-height: 2.5em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 5px;
+        }
+        .card.down img {
+            transform: rotate(180deg);
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 1em;
+            font-weight: 500;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        input[type="number"] {
+            width: 80px;
+            padding: 10px;
+            margin: 5px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        label {
+            font-weight: 500;
+            color: #444;
+        }
+        .selection > div {
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Tarot Reading 塔罗牌占卜</h1>
+
+    <div class="controls">
+        <h2>Setup 设定</h2>
+        <label for="num-cards">Number of cards to draw (1-12) 请选择抽牌张数 (1-12):</label>
+        <input type="number" id="num-cards" min="1" max="12" value="3">
+        <button id="start-btn">Start Reading 开始占卜</button>
+    </div>
+
+    <div class="selection" style="display: none;">
+        <h2 id="selection-title"></h2>
+        <div>
+            <label for="card-number">Select card by number (1-78) 输入数字选牌 (1-78):</label>
+            <input type="number" id="card-number" min="1" max="78">
+            <button id="select-by-number-btn">Select 确定</button>
+        </div>
+        <div>
+            <button id="select-random-btn">Random Select 随机选牌</button>
+        </div>
+        <div id="orientation-choice" style="display: none;">
+            <p>Choose orientation 选择正逆位:</p>
+            <button id="choose-up-btn">Up 正位</button>
+            <button id="choose-down-btn">Down 逆位</button>
+            <button id="choose-random-orientation-btn">Random 随机</button>
+        </div>
+    </div>
+
+    <div class="results" style="display: none;">
+        <h2>Your Reading 占卜结果</h2>
+        <div id="cards-display"></div>
+        <button id="reset-btn" style="display: none;">New Reading 重新占卜</button>
+    </div>
+
+    <script>
+        const suits = ['wands', 'cups', 'swords', 'pentacles'];
+        const ranks = ['ace', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'page', 'knight', 'queen', 'king'];
+        const majorArcana = [
+            'chariot', 'death', 'devil', 'emperor', 'empress', 'fool', 'fortune-wheel',
+            'hanged-man', 'hermit', 'hierophant', 'high-priestess', 'judgement', 'justice',
+            'lovers', 'magician', 'moon', 'stars', 'strength', 'sun', 'temperance', 'tower', 'world'
+        ];
+
+        function formatCardName(cardName) {
+            // Remove the 'major-' prefix if present
+            let name = cardName.replace('major-', '');
+            
+            // Split by hyphen and capitalize each word
+            let words = name.split('-').map(word => 
+                word.charAt(0).toUpperCase() + word.slice(1)
+            );
+            
+            return words.join(' ');
+        }
+
+        let deck = [];
+        let remainingCards = [];
+        let selectedCards = [];
+        let numToDraw = 0;
+        let currentDraw = 0;
+
+        function createDeck() {
+            deck = [];
+            // Major Arcana
+            majorArcana.forEach(cardName => {
+                deck.push({ path: `pictures/major/${cardName}.jpg`, name: `major-${cardName}` });
+            });
+            // Minor Arcana
+            suits.forEach(suit => {
+                ranks.forEach(rank => {
+                    deck.push({ path: `pictures/${suit}/${rank}-${suit}.jpg`, name: `${rank}-${suit}` });
+                });
+            });
+            return deck;
+        }
+
+        function shuffleAndDeal() {
+            const shuffled = [...deck].sort(() => Math.random() - 0.5);
+            remainingCards = shuffled.map(card => ({
+                ...card,
+                intrinsicUp: Math.random() < 0.5 // Random initial up/down status
+            }));
+        }
+
+        function getCardByNumber(num) {
+            // The count untill last card and goes to first card again
+            const index = (num - 1) % remainingCards.length;
+            return remainingCards.splice(index, 1)[0];
+        }
+
+        function getRandomCard() {
+            const index = Math.floor(Math.random() * remainingCards.length);
+            return remainingCards.splice(index, 1)[0];
+        }
+
+        function finalizeCard(card, userChoice) {
+            let userUp;
+            if (userChoice === 'random') {
+                userUp = Math.random() < 0.5;
+            } else {
+                userUp = userChoice === 'up';
+            }
+
+            // one up one down is a down, two down is a up
+            const finalUp = card.intrinsicUp === userUp;
+            selectedCards.push({ ...card, finalUp });
+
+            currentDraw++;
+            if (currentDraw < numToDraw) {
+                updateSelectionUI();
+            } else {
+                displayResults();
+            }
+        }
+        
+        function updateSelectionUI() {
+            const titleEl = document.getElementById('selection-title');
+            titleEl.textContent = `Drawing card ${currentDraw + 1} of ${numToDraw} 正在抽第 ${currentDraw + 1} 张牌 (共 ${numToDraw} 张)`;
+            document.getElementById('orientation-choice').style.display = 'none';
+            document.getElementById('card-number').value = '';
+        }
+
+        function displayResults() {
+            document.querySelector('.selection').style.display = 'none';
+            const resultsDiv = document.querySelector('.results');
+            resultsDiv.style.display = 'block';
+            const cardsDisplay = document.getElementById('cards-display');
+            cardsDisplay.innerHTML = '';
+
+            selectedCards.forEach(card => {
+                const cardDiv = document.createElement('div');
+                cardDiv.classList.add('card');
+                if (!card.finalUp) {
+                    cardDiv.classList.add('down');
+                }
+                
+                const nameDiv = document.createElement('div');
+                nameDiv.classList.add('card-name');
+                nameDiv.textContent = formatCardName(card.name);
+                cardDiv.appendChild(nameDiv);
+                
+                const img = document.createElement('img');
+                img.src = card.path;
+                img.alt = card.name;
+                cardDiv.appendChild(img);
+                cardsDisplay.appendChild(cardDiv);
+            });
+            document.getElementById('reset-btn').style.display = 'block';
+        }
+
+        function startReading() {
+            numToDraw = parseInt(document.getElementById('num-cards').value, 10);
+            if (isNaN(numToDraw) || numToDraw < 1 || numToDraw > 12) {
+                alert('Please enter a number between 1 and 12.');
+                return;
+            }
+
+            shuffleAndDeal();
+            selectedCards = [];
+            currentDraw = 0;
+
+            document.querySelector('.controls').style.display = 'none';
+            document.querySelector('.selection').style.display = 'block';
+            document.querySelector('.results').style.display = 'none';
+            document.getElementById('cards-display').innerHTML = '';
+            document.getElementById('reset-btn').style.display = 'none';
+            
+            updateSelectionUI();
+        }
+
+        function resetGame() {
+            document.querySelector('.controls').style.display = 'block';
+            document.querySelector('.selection').style.display = 'none';
+            document.querySelector('.results').style.display = 'none';
+            document.getElementById('num-cards').value = '3';
+        }
+
+        let cardToOrient;
+
+        document.getElementById('start-btn').addEventListener('click', startReading);
+        document.getElementById('reset-btn').addEventListener('click', resetGame);
+
+        document.getElementById('select-by-number-btn').addEventListener('click', () => {
+            const num = parseInt(document.getElementById('card-number').value, 10);
+            if (isNaN(num) || num < 1) {
+                alert('Please enter a valid number.');
+                return;
+            }
+            cardToOrient = getCardByNumber(num);
+            document.getElementById('orientation-choice').style.display = 'block';
+        });
+
+        document.getElementById('select-random-btn').addEventListener('click', () => {
+            cardToOrient = getRandomCard();
+            document.getElementById('orientation-choice').style.display = 'block';
+        });
+
+        document.getElementById('choose-up-btn').addEventListener('click', () => finalizeCard(cardToOrient, 'up'));
+        document.getElementById('choose-down-btn').addEventListener('click', () => finalizeCard(cardToOrient, 'down'));
+        document.getElementById('choose-random-orientation-btn').addEventListener('click', () => finalizeCard(cardToOrient, 'random'));
+
+        // Initialize
+        createDeck();
+    </script>
+</body>
+</html>
