@@ -266,7 +266,8 @@
                 
                 const nameDiv = document.createElement('div');
                 nameDiv.classList.add('card-name');
-                nameDiv.textContent = formatCardName(card.name);
+                const arrow = card.finalUp ? '↑' : '↓';
+                nameDiv.textContent = `${formatCardName(card.name)} ${arrow}`;
                 cardDiv.appendChild(nameDiv);
                 
                 const img = document.createElement('img');
